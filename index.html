@@ -60,6 +60,18 @@
   #views button svg { display: block; }
   #views button:active { transform: scale(0.95); }
   #views button.on { background: rgba(240, 212, 138, 0.92); color: #2b2a26; }
+  /* Lion side and Bull side: Soldier's eye at a good place for one side, in that side's colours (camera only) */
+  #views #vLion { background: rgba(47, 79, 154, 0.88); color: #f0d48a; }
+  #views #vBull { background: rgba(181, 50, 42, 0.88); color: #fff; }
+  #views #vLion.on { background: #2f4f9a; box-shadow: 0 0 0 3px #f0d48a, 0 2px 10px rgba(0, 0, 0, 0.3); }
+  #views #vBull.on { background: #b5322a; box-shadow: 0 0 0 3px #fff3d2, 0 2px 10px rgba(0, 0, 0, 0.3); }
+  /* a phone: the four buttons in a row, smaller */
+  @media (max-width: 560px) {
+    #views { right: 8px; bottom: 8px; gap: 6px; }
+    #views button { width: 72px; height: 60px; border-radius: 13px; font-size: 12px; gap: 2px; }
+    #views button svg { width: 22px; height: 22px; }
+    body #viewhint { bottom: 76px; width: 92vw; font-size: 14px; }
+  }
   #viewhint { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); font: italic 16px/1.3 Georgia, serif; color: #fff6dc; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); pointer-events: none; opacity: 0; transition: opacity 0.6s ease; text-align: center; }
   @media (max-width: 899px) {
     #story { padding: 10px 14px 10px; }
@@ -82,6 +94,8 @@
 <div id="views">
   <button id="vFly" type="button" class="on" aria-label="Fly: look down on the whole siege"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2 12c3-3 6-4 10 0 4-4 7-3 10 0M7 10.5 5 7M17 10.5 19 7"/></svg>Fly</button>
   <button id="vEye" type="button" aria-label="Soldier's eye: walk round at a soldier's height"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>Soldier's eye</button>
+  <button id="vLion" type="button" aria-label="Lion side: watch from the Lions' side (press again for another place)"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M5 3h14v9c0 4.5-3.5 7.6-7 9-3.5-1.4-7-4.5-7-9Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 6v12M8 10h8"/></svg>Lion side</button>
+  <button id="vBull" type="button" aria-label="Bull side: watch from the Bulls' walls (press again for another place)"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 21V5h3v3h3V5h4v3h3V5h3v16Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M10 21v-5a2 2 0 0 1 4 0v5"/></svg>Bull side</button>
 </div>
 <div id="viewhint"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -110,6 +124,13 @@
   const TIME = params.get('time') || 'cycle';
   const CAM = params.has('cam') ? params.get('cam').split(',').map(Number) : null;
   const RES = Math.min(1, Number(params.get('res')) || 1);
+  // ?fps=45 is the frame rate the page holds by rendering fewer pixels while the device can't keep up, and more again
+  // when it can ("holding the frame rate", below); ?fps=0 turns that off. ?minres=0.6 is the lowest it may go, as a
+  // fraction of the screen's pixels (by default 0.5 on a TV or laptop, higher on small screens). ?aa=0 turns off the
+  // edge smoothing (MSAA). Stepped shots and recordings always render at ?res= and never adapt.
+  const FPS_TARGET = params.has('fps') ? Math.max(0, Number(params.get('fps')) || 0) : 45;
+  const MINRES = Math.min(RES, Number(params.get('minres')) || 0);
+  const AA = params.get('aa') !== '0';
   const ONLY = params.has('only') ? params.get('only').split(',') : null;
   const DEBUG = params.get('debug') || '';
 
@@ -144,7 +165,9 @@
   };
 
   // ---------- renderer, scene, camera ----------
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: AA, powerPreference: 'high-performance' });
+  // the render resolution now, as a fraction of the screen's (CSS) pixels: RES, or lower while the frame rate is held
+  let resScale = RES;
   renderer.setPixelRatio(RES);
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
@@ -283,6 +306,7 @@
       geo.computeBoundingSphere();
       const mesh = new THREE.Mesh(geo, material);
       mesh.castShadow = SHADOWS; mesh.receiveShadow = SHADOWS;
+      mesh.matrixAutoUpdate = false;   // baked in place: it never moves within its group
       group.add(mesh);
     }
   }
@@ -1335,14 +1359,96 @@
 
   // ---------- sizing ----------
   function resize() {
-    const w = innerWidth, h = innerHeight;
-    renderer.setSize(w, h);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    const px = h * RES / (2 * Math.tan(camera.fov * Math.PI / 360));
-    lanternMat.uniforms.uScale.value = px;
-    starMat.uniforms.uPx.value = Math.max(0.7, h / 1080);
+    renderer.setSize(innerWidth, innerHeight);
+    hold.fitFloor();
+    fitLens();
   }
+  // the lens and the point sizes (lamps, stars) for the current size, field of view and render resolution; it doesn't
+  // touch the canvas (resizing the canvas reallocates its pixels, so the eased field of view must not do it every frame)
+  function fitLens() {
+    const h = innerHeight;
+    camera.aspect = innerWidth / h;
+    camera.updateProjectionMatrix();
+    lanternMat.uniforms.uScale.value = h * resScale / (2 * Math.tan(camera.fov * Math.PI / 360));
+    starMat.uniforms.uPx.value = Math.max(0.7, h / 1080) * resScale / RES;   // stars keep their size on screen
+  }
+
+  // ---------- holding the frame rate (?fps=45; ?fps=0 off) ----------
+  // Every 1.5 s of real frames the page compares its frame rate with the target. Below it (by 6% for 3 s, or by 20%
+  // at once) it renders fewer pixels: the canvas keeps the screen's size and the browser scales the picture up, so the
+  // story panel, the buttons and tapping (all in screen pixels) are untouched. It steps in twentieths of the screen's
+  // resolution, as far as the frame rate says it should help (pixels go with the square), from RES down to the floor.
+  // Well above the target (20%, or near the screen's own refresh rate) for 3 s, it steps one twentieth back up; a step
+  // up that had to be undone waits 15 s before it's tried again, then 30, 60, 120, so it settles instead of flickering.
+  // A step down that bought under 7% is undone and not tried again for 30 s (then 60, 120, 240), and while computing the
+  // scene takes most of each frame (cpu over 80% of it: the device is busy computing, not drawing) it doesn't step down
+  // at all. Off for ?capture and for stepped clocks (tools/shot.mjs, tools/record.mjs: performance.now is theirs), so
+  // shots and recordings always render at RES. Allocation-free per frame; the canvas is resized only when it steps.
+  const hold = {
+    on: FPS_TARGET > 0 && !params.has('capture') && /\[native code\]/.test(Function.prototype.toString.call(performance.now)),
+    lo: 20, hi: Math.round(RES * 20), label: '', fps: 0, cpu: 0, peak: 0,
+    frames: 0, ms: 0, cpuMs: 0, quietUntil: -1, upRun: 0, downRun: 0, downFrom: 0, downFps: 0, noDownUntil: 0, noDownWait: 30000,
+    block: new Float64Array(21), wait: new Float64Array(21).fill(15000),
+    // the floor: ?minres=, or 0.5 of the screen, but never under about 420 lines on a small screen
+    fitFloor() {
+      const want = MINRES > 0 ? MINRES : Math.max(0.5, 420 / Math.max(1, Math.min(innerWidth, innerHeight)));
+      this.lo = Math.min(this.hi, Math.ceil(want * 20 - 1e-6));
+      if (Math.round(resScale * 20) < this.lo) this.set(this.lo, performance.now());
+    },
+    set(level, now) {
+      resScale = level / 20;
+      renderer.setPixelRatio(resScale);   // the canvas's pixels; its size on screen stays
+      fitLens();
+      this.label = (Math.round(resScale * 100) / 100) + '×';
+      this.frames = 0; this.ms = 0; this.cpuMs = 0; this.upRun = 0; this.downRun = 0;
+      this.quietUntil = now + 700;   // the frame that resizes is slow: let it pass
+    },
+    // once a frame: its real length and the time the page spent computing it (ms)
+    step(now, realMs, cpuMs) {
+      if (!this.on) return;
+      if (this.quietUntil < 0) { this.quietUntil = now + 3000; return; }   // the first frames compile and merge
+      if (realMs > 250) { this.frames = 0; this.ms = 0; this.cpuMs = 0; return; }   // a hitch, a jump, a hidden tab
+      if (now < this.quietUntil) return;
+      this.frames++; this.ms += realMs; this.cpuMs += cpuMs;
+      if (this.ms < 1500) return;
+      const fps = this.frames * 1000 / this.ms;
+      this.fps = fps; this.cpu = this.cpuMs / this.frames; this.peak = Math.max(this.peak, fps);
+      this.frames = 0; this.ms = 0; this.cpuMs = 0;
+      const lv = Math.round(resScale * 20);
+      if (fps < FPS_TARGET * 0.94) {
+        this.upRun = 0;
+        if (this.downFrom > 0 && fps < this.downFps * 1.07) {
+          // the last step down bought nothing: put the pixels back, and leave it a while
+          const back = this.downFrom;
+          for (let i = lv + 1; i <= back; i++) { this.block[i] = 0; this.wait[i] = 15000; }
+          this.downFrom = 0;
+          this.noDownUntil = now + this.noDownWait; this.noDownWait = Math.min(240000, this.noDownWait * 2);
+          this.set(back, now);
+          return;
+        }
+        if (this.downFrom > 0) this.noDownWait = 30000;   // it helped: the device is drawing-bound
+        this.downFrom = 0;
+        this.downRun = fps < FPS_TARGET * 0.8 ? 2 : this.downRun + 1;
+        if (this.downRun < 2 || this.cpu > 800 / fps || lv <= this.lo || now < this.noDownUntil) return;
+        this.downRun = 0;
+        const want = Math.max(this.lo, lv - 3, Math.min(lv - 1, Math.floor(lv * Math.sqrt(fps / FPS_TARGET) + 1e-6)));
+        for (let i = want + 1; i <= lv; i++) { this.block[i] = now + this.wait[i]; this.wait[i] = Math.min(120000, this.wait[i] * 2); }
+        this.downFrom = lv; this.downFps = fps;
+        this.set(want, now);
+      } else {
+        if (this.downFrom > 0) this.noDownWait = 30000;
+        this.downFrom = 0; this.downRun = 0;
+        // well above the target: 20% over it, or near the screen's refresh rate when that's lower (a target within
+        // 10% of the refresh rate never steps back up: there's no way to see the headroom)
+        const upAt = this.peak >= FPS_TARGET * 1.1 ? Math.min(FPS_TARGET * 1.2, this.peak * 0.97) : FPS_TARGET * 1.2;
+        if (lv < this.hi && fps >= upAt) {
+          if (++this.upRun >= 2 && now >= this.block[lv + 1]) this.set(lv + 1, now);
+        } else this.upRun = 0;
+      }
+    },
+  };
+  hold.label = (Math.round(RES * 100) / 100) + '×';
+  window.__hold = hold;   // for checking: the scale (hold.label), the last window's fps and cpu ms
   addEventListener('resize', resize);
   resize();
 
@@ -1566,19 +1672,23 @@
   }
   const viewBlend = { t0: -99, pos: v(0, 0, 0), look: v(0, 0, 0) };
   const btnFly = document.getElementById('vFly'), btnEye = document.getElementById('vEye'), hintEl = document.getElementById('viewhint');
+  const btnLion = document.getElementById('vLion'), btnBull = document.getElementById('vBull');
   let hintTimer = null;
   function hint(text) {
     hintEl.textContent = text; hintEl.style.opacity = 1;
     clearTimeout(hintTimer); hintTimer = setTimeout(() => { hintEl.style.opacity = 0; }, 5000);
   }
-  function setView(mode, quiet) {
+  // side: 'lion' or 'bull' when a side button put the eye there (that button lights instead of Soldier's eye); say: the hint
+  function setView(mode, quiet, side, say) {
     viewBlend.t0 = nowS(); viewBlend.pos.copy(camera.position); viewBlend.look.copy(camLook);
     const wasEye = eye.on;
     eye.on = mode === 'eye';
-    btnEye.classList.toggle('on', eye.on); btnFly.classList.toggle('on', !eye.on);
+    sideView.side = eye.on && side ? side : null;
+    btnEye.classList.toggle('on', eye.on && !sideView.side); btnFly.classList.toggle('on', !eye.on);
+    btnLion.classList.toggle('on', sideView.side === 'lion'); btnBull.classList.toggle('on', sideView.side === 'bull');
     if (eye.on) {
       fly.on = false; user.last = nowS();
-      if (!quiet) hint('Drag to look around · arrow keys or WASD to walk · two fingers to walk on a screen · in the castle, walk in at the doors and up the spiral stairs onto the walls');
+      if (!quiet) hint(say || 'Drag to look around · arrow keys or WASD to walk · two fingers to walk on a screen · in the castle, walk in at the doors and up the spiral stairs onto the walls');
     } else if (quiet) {
       fly.on = false;   // back to the automatic view
     } else {
@@ -1601,11 +1711,99 @@
     if (params.has('eye')) { const [ex, ez, ey, efl] = params.get('eye').split(',').map(Number); eye.x = ex; eye.z = ez; if (!isNaN(ey)) eye.yaw = ey * Math.PI / 180; eye.y = !isNaN(efl) ? efl : surfaceY(ex, ez); }
     eye.on = true; user.last = 1e12; btnEye.classList.add('on'); btnFly.classList.remove('on');
   }
+
+  // Lion side and Bull side (the family's "watch from each team"). Each button puts the camera in Soldier's eye at a good
+  // place for that side, picked for the moment: SIDE_VIEWS lists each side's places with the cycle windows they're
+  // offered in, in order; pressing the button again goes on to the next place offered now. Each place is a few spots
+  // [x, z, yaw (degrees; 0 faces south, 180 north), floor (null: the ground; else the castle floor it stands on),
+  // pitch]; the first spot that's clear is used: walkable for the eye (eyeOK), no figure within a stride of it (so the
+  // eye never stands inside a person, a horse or someone lying on the ground), and no stone coming within the next
+  // minute (the trebuchet hits in SIEGE.times.treb; on the walls also castle.js's own awayWindows where it has them).
+  // Only the camera moves: nobody is controlled and nothing in the scene changes. It's an ordinary Soldier's eye from
+  // there (drag to look, walk on), and after 90 s untouched it glides back to the automatic camera like the rest.
+  // ?side=lion|bull starts there (?sidei=n: the n-th place offered at ?t0=, from 0), held, for checking.
+  const SIDE_VIEWS = {
+    lion: [
+      { name: 'behind the big shields with the archers', at: [[0, 140]], spots: [[-10.6, 22, 180, null, 0.05], [-14.4, 22, 172, null, 0.05]] },
+      { name: 'beside the trebuchet', at: [[0, 180]], spots: [[-12, 47, 205, null, 0.06], [-14.5, 51, 195, null, 0.06]] },
+      { name: 'at the bridge as the ram goes in', at: [[64, 104]], spots: [[-5.4, 11, 165, null, 0.14], [5.4, 11, 195, null, 0.14]] },
+      { name: 'watching the knights in the meadow', at: [[98, 146]], spots: [[12, 30, 112, null, 0.03], [14, 36, 120, null, 0.03]] },
+      { name: 'in front of the Lion camp', at: [[0, 180]], spots: [[-3, 48, 180, null, 0.08], [-11, 50, 172, null, 0.08]] },
+    ],
+    bull: [
+      { name: 'on the wall with the archers', at: [[0, 180]], spots: [[12.6, -12.6, 342, 10, -0.04], [13.3, -12.5, 342, 10, -0.04], [9.2, -12.6, 350, 10, -0.04], [-8.35, -12.6, 0, 10, -0.04]] },
+      { name: 'on the south-east tower, over the meadow', at: [[0, 180]], spots: [[18.3, -12.4, 35, 14, -0.08], [18.8, -13.4, 40, 14, -0.08], [17.6, -12.8, 30, 14, -0.08]] },
+      { name: 'on the north-east tower as the knights ride out', at: [[94, 122]], spots: [[17.31, -50.43, 210, 14, -0.28], [18.69, -50.43, 200, 14, -0.28], [18.4, -48.4, 205, 14, -0.2]] },
+    ],
+  };
+  const SIDE_AHEAD = 60, SIDE_CLEAR = 1.1;
+  const sideBones = [];   // every figure's bones (with its mesh), gathered on the first press
+  function sideFigureNear(x, z, fl) {
+    if (!sideBones.length) scene.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) for (const b of o.skeleton.bones) sideBones.push(b, o); });
+    for (let i = 0; i < sideBones.length; i += 2) {
+      const m = sideBones[i + 1];
+      let shown = true;
+      for (let p = m; p; p = p.parent) if (!p.visible) { shown = false; break; }
+      if (!shown) continue;
+      const e = sideBones[i].matrixWorld.elements, dy = e[13] - fl;
+      if (dy > -0.6 && dy < 2.6 && Math.hypot(e[12] - x, e[14] - z) < SIDE_CLEAR) return true;
+    }
+    return false;
+  }
+  // is the window [a, b] of cycle time clear of [w0, w1] (both taken round the loop)?
+  const sideMeets = (a, b, w0, w1) => { for (const k of [-CYCLE, 0, CYCLE]) if (w0 + k < b && w1 + k > a) return true; return false; };
+  function sideSpotClear(S, t) {
+    const [x, z, , floor] = S;
+    const nav = ctx.castle && ctx.castle.nav;
+    if (floor !== null && floor !== undefined && !nav) return false;
+    const fl = floor === null || floor === undefined ? surfaceY(x, z) : floor;
+    const y0 = eye.y; eye.y = fl;
+    const ok = eyeOK(x, z, null), f = eyeOK.f, ceil = eyeOK.ceil;
+    eye.y = y0;
+    if (!ok || Math.abs(f - fl) > 0.3) return false;
+    const T = SIEGE.times, B = SIEGE.breach;
+    for (const H of T.treb || []) if (H.hit !== 'splash' && Math.hypot(H.at[0] - x, H.at[1] - f, H.at[2] - z) < 4.5 && sideMeets(t - 2, t + SIDE_AHEAD, H.impact - 6, H.impact + 4)) return false;
+    if (floor !== null && floor !== undefined) {
+      if (ctx.castle.awayWindows) { for (const w of ctx.castle.awayWindows(x, f, z)) if (sideMeets(t - 1, t + SIDE_AHEAD, w[0], w[1])) return false; }
+      // (no awayWindows: the breached battlements stay broken until the night mist puts them back)
+      else if (B && T.breakAt && T.mistFull && Math.hypot(B.tower[0] - x, B.tower[1] - z) < 6 && sideMeets(t - 1, t + SIDE_AHEAD, T.breakAt - 6, T.mistFull[1])) return false;
+    }
+    if (sideFigureNear(x, z, f)) return false;
+    sideSpotClear.f = f; sideSpotClear.ceil = ceil;
+    return true;
+  }
+  function sideView(side, again) {
+    const t = ((clock.elapsed % CYCLE) + CYCLE) % CYCLE;
+    const offered = SIDE_VIEWS[side].filter((P) => P.at.some(([a, b]) => t >= a && t < b));
+    const n = offered.length;
+    let k = again && sideView.side === side ? sideView.k + 1 : 0;
+    for (let tries = 0; tries < n; tries++, k++) {
+      const P = offered[k % n];
+      for (const S of P.spots) {
+        if (!sideSpotClear(S, t)) continue;
+        eye.x = S[0]; eye.z = S[1]; eye.yaw = S[2] * Math.PI / 180; eye.pitch = S[4] || 0.02;
+        eye.y = sideSpotClear.f; eye.ceil = sideSpotClear.ceil; eye.rail = null; eye.cool = null; eye.cy = NaN;
+        sideView.k = k % n;
+        setView('eye', false, side, (side === 'lion' ? 'Lion side: ' : 'Bull side: ') + P.name + ' · press again for another place · drag to look around · arrow keys to walk');
+        return true;
+      }
+    }
+    return false;
+  }
+  sideView.side = null; sideView.k = 0;
+  btnLion.addEventListener('click', () => sideView('lion', true));
+  btnBull.addEventListener('click', () => sideView('bull', true));
+  // ?side= is applied once the plug-ins have built and the figures have been drawn once (placeCamera, frame 3)
+  const sideStart = SIDE_VIEWS[params.get('side')] ? { side: params.get('side'), i: Math.max(0, Number(params.get('sidei')) || 0), frame: 0 } : null;
   if (CAM || TOUR || params.has('capture') || params.get('buttons') === '0') document.getElementById('views').style.display = 'none';
 
   const flyDir = v(0, 0, 0), flyPos = v(0, 0, 0);
   function placeCamera(t, dt) {
     if (CAM) { camera.position.set(CAM[0], CAM[1], CAM[2]); camLook.set(CAM[3], CAM[4], CAM[5]); camera.lookAt(camLook); return; }
+    if (sideStart && ++sideStart.frame === 3) {
+      for (let i = 0; i <= sideStart.i; i++) sideView(sideStart.side, i > 0);
+      if (eye.on) { user.last = 1e12; viewBlend.t0 = -99; }
+    }
     steerKeys(dt);
     if (TOUR) {
       // eight views of 22.5 s fill the 180 s day exactly, so each comes at the same moment every loop and in DESIGN's
@@ -1649,7 +1847,7 @@
     const wantNear = eye.on ? 0.12 : 0.5;
     if (camera.near !== wantNear) { camera.near = wantNear; camera.updateProjectionMatrix(); }
     const wantFov = eye.on ? (eye.rail ? 80 : 62) : 40;   // wider still in a stair's narrow well
-    if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov += (wantFov - camera.fov) * 0.08; if (Math.abs(camera.fov - wantFov) <= 0.05) camera.fov = wantFov; resize(); }
+    if (Math.abs(camera.fov - wantFov) > 0.05) { camera.fov += (wantFov - camera.fov) * 0.08; if (Math.abs(camera.fov - wantFov) <= 0.05) camera.fov = wantFov; fitLens(); }
     camera.position.copy(camPos);
     camera.lookAt(camLook);
   }
@@ -1796,7 +1994,7 @@
     }
   }
   window.__tapAt = tapAt;
-  window.__view = { setView, eye, fly, eyeMove, eyeOK, flyMove };
+  window.__view = { setView, eye, fly, eyeMove, eyeOK, flyMove, sideView, sideSpotClear, sideFigureNear, SIDE_VIEWS };
   window.__names = names;
   function placeTag() {
     const now = performance.now() / 1000;
@@ -1880,12 +2078,13 @@
   // ---------- the frame loop ----------
   const fpsEl = document.getElementById('fps'), blurbEl = document.getElementById('blurb');
   const sunTmp = new THREE.Vector3();
-  let last = performance.now(), fpsFrames = 0, fpsTime = 0, rafId = null, frameNo = 0, merged = false;
+  let last = performance.now(), fpsFrames = 0, fpsTime = 0, fpsCpu = 0, rafId = null, frameNo = 0, merged = false;
   const CAPTURE = params.has('capture');
   function frame() {
     if (!CAPTURE) rafId = requestAnimationFrame(frame);
     const now = performance.now();
-    const dt = CAPTURE ? 1 / 30 : Math.min((now - last) / 1000, 0.1);
+    const realMs = now - last;
+    const dt = CAPTURE ? 1 / 30 : Math.min(realMs / 1000, 0.1);
     last = now;
     clock.elapsed += dt;
     const t = clock.elapsed;
@@ -1955,13 +2154,19 @@
     placeTag();
     placeStory(t);
 
+    // the stats line: frames a second, the render resolution, the time the page spent on a frame (cpu: the plug-ins,
+    // skinning and handing the frame to the GPU; when it's near 1000 / fps the device is compute-bound and a lower
+    // resolution can't help), draws, triangles, the cycle time
+    const cpuMs = performance.now() - now;
     fpsFrames++;
     fpsTime += dt;
+    fpsCpu += cpuMs;
     if (fpsTime >= 0.5) {
       const info = renderer.info.render;
-      fpsEl.textContent = Math.round(fpsFrames / fpsTime) + ' fps · ' + info.calls + ' draws · ' + (info.triangles / 1000).toFixed(1) + 'k tris · ' + cycle.t.toFixed(0) + ' s';
-      fpsFrames = 0; fpsTime = 0;
+      fpsEl.textContent = Math.round(fpsFrames / fpsTime) + ' fps · ' + hold.label + ' · cpu ' + (fpsCpu / fpsFrames).toFixed(1) + ' ms · ' + info.calls + ' draws · ' + (info.triangles / 1000).toFixed(1) + 'k tris · ' + cycle.t.toFixed(0) + ' s';
+      fpsFrames = 0; fpsTime = 0; fpsCpu = 0;
     }
+    hold.step(now, realMs, cpuMs);
   }
   if (CAPTURE) window.__capture = () => { frame(); return renderer.domElement.toDataURL('image/jpeg', 0.93); };
   window.__frame = frame;
