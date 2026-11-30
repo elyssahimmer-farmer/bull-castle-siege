@@ -90,16 +90,16 @@ window.LABELS = {
   troll: { type: 'person', kind: 'A mountain-troll', name: 'A troll', line: 'Trolls from the mountains swung the great ram.', teach: 'RotK V 4' },
   grondBeast: { type: 'person', kind: 'A great beast', name: 'One of Grond’s beasts', line: 'Great beasts drew the ram. The book doesn’t say what kind: ours are shaggy, like oxen.', teach: 'RotK V 4' },
   haradrim: { type: 'person', kind: 'The men of Harad', name: 'A Southron', line: '"Southrons in scarlet"', teach: 'RotK V 6' },
-  haradChief: { type: 'person', kind: 'The chieftain of Harad', name: 'The Haradrim’s chieftain', line: 'He rode under the black serpent, until Théoden cast his standard down.', teach: 'RotK V 6' },
+  haradChief: { type: 'person', kind: 'The chieftain of Harad', name: 'The Haradrim’s chieftain', line: 'He fought under the black serpent, until Théoden cast his standard down.', teach: 'RotK V 6' },
   mumak: { type: 'person', kind: 'An oliphaunt', name: 'A mûmak', line: '"his great legs like trees, enormous sail-like ears spread out"', teach: 'TT IV 4' },
 };
 
 // The story panel at the top left: the battle's chapters in cycle seconds (DESIGN.md 5b). The ones happening now open
 // to show two sentences a child can follow and the source; tapping one jumps the scene there. `peak: [from, to]` keeps a
 // chapter open at its big moment (MT.times). ?toc=0 hides the panel.
-//   { from, to, peak, title, text, ref }
+//   { from, to, peak, title, text, ref } (from > to wraps round the seam; `start` is where a tap jumps to)
 window.STORY = [
-  { from: 0, to: 60, title: 'The Darkness', text: 'Mordor’s darkness covers the sky over the white city. The host of the Red Eye camps on the fields, ringed with trenches of fire.', ref: 'The Return of the King, V 4' },
+  { from: 585, to: 60, start: 0, title: 'The Darkness', text: 'Mordor’s darkness covers the sky over the white city. The host of the Red Eye camps on the fields, ringed with trenches of fire.', ref: 'The Return of the King, V 4' },
   { from: 40, to: 130, peak: [44, 120], title: 'The engines', text: 'Great engines hurl stones and fire into the first circle. Gondor’s soldiers keep watch on the black wall.', ref: 'V 4: "great engines for the casting of missiles"' },
   { from: 120, to: 195, peak: [168, 192], title: 'Grond', text: 'Great beasts draw the ram Grond up the road, and trolls swing it at the gate. With the last stroke the Great Gate breaks.', ref: 'The Return of the King, V 4' },
   { from: 190, to: 235, peak: [192, 228], title: 'Gandalf at the gate', text: 'The Lord of the Nazgûl rides into the gateway. Gandalf on Shadowfax stands alone and does not move.', ref: 'V 4: "Gandalf did not move"' },
@@ -109,5 +109,5 @@ window.STORY = [
   { from: 380, to: 440, peak: [394, 420], title: 'The oliphaunts', text: 'The great beasts of the south stand like towers in the field. The Riders sweep round them, and dwarves march out of the city.', ref: 'The Return of the King, V 6 (the dwarves are ours)' },
   { from: 420, to: 470, peak: [440, 458], title: 'The black ships', text: 'Black ships come up the river, and the enemy cheers. Then the first ship unfurls a banner: the white tree, seven stars and a crown.', ref: 'V 6: "the signs of Elendil"' },
   { from: 455, to: 545, peak: [504, 520], title: 'The King returns', text: 'Aragorn, his rangers, Gimli and Legolas leap ashore. Aragorn and Éomer meet in the midst of the battle.', ref: 'The Return of the King, V 6' },
-  { from: 540, to: 600, title: 'Sunset', text: 'By evening the host of Mordor is broken and flees east. Above the city the White Tree is in leaf.', ref: 'V 6 (the leaves: the films)' },
+  { from: 540, to: 585, title: 'Sunset', text: 'By evening the host of Mordor is broken and flees east. Above the city the White Tree is in leaf.', ref: 'V 6 (the leaves: the films)' },
 ];

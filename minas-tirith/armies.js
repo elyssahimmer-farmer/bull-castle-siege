@@ -427,7 +427,7 @@
       const UP = { af0: SHP.block.af0, e0: SHP.block.e0, ao0: SHP.block.ao0, at0: SHP.block.at0, hx: -0.05 };
       ESC.forEach(([ex, off0, kind], i) => {
         const key = ex + ',' + off0, fb = ESC_FALL[key], rk = fb !== undefined ? 'FO' : 'OF';
-        const off = off0 + 1.3;   // (integration: a little further back, clear of people.js's beasts' rumps)
+        const off = { 6: 14, 13: 18.5, 20: 23 }[off0];   // (integration: behind people.js's four beasts, not between them)
         const f = mkOrc(rk, kind, (i + 2) % 4);
         const x0 = ex, z0 = MT.grond.path[0][1] + off;
         const S = new K.Script(x0, z0, PI, 'shield' + key);
@@ -1062,7 +1062,7 @@
       GCL.forEach((d) => {
         const { S, g } = d, k = d.ranger ? d.i : d.i - 4, pl = PL[d.ranger ? 0 : 1];
         // (integration: 3 s later than first built, once the King and his company are off the quay's end)
-        const tOn = arrive[d.ranger ? 0 : 1] + 6.2 + k * 1.7;
+        const tOn = arrive[d.ranger ? 0 : 1] + 6.2 + k * 2.6;
         // from the deck's edge (hidden in the ship until then: the bulwark covers the fade)
         place(S, pl[0][0], pl[0][2], yawTo(pl[0][0], pl[0][2], pl[1][0], pl[1][2]), pl[0][1]);
         hideTo(S, tOn);

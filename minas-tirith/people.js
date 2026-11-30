@@ -387,7 +387,7 @@
       // (integration: they go at 505, not with the host's flight at 526: the trolls and the captain with them are one
       // rig (7k triangles), and gone by 521, while the camera is on the landing and the meeting, the wide view of the
       // host's flight at sunset stays under the Pi's budget)
-      const TROLL_GO = 505.4, TROLL_GONE = 521;   // the trolls lumber off east as the battle turns, gone by here
+      const TROLL_GO = 481.4, TROLL_GONE = 495.5;   // the trolls lumber off east as the battle turns, gone by here
       // ---- the trolls ----
       trolls.forEach((a, i) => {
         // his place: 1.6 m behind his crossbar's end (siege.js's handleAt, at rest; his hands reach it at the ready)
@@ -517,10 +517,11 @@
         RS.holdTo(FS.circle[0], onBeast);
         RS.holdTo(EO.stands, onBeast);
         RS.holdTo(EO.stands + 2.8, (s) => ({ pose: EA.witchKing.raise(s / 2.8, 0, BEAST), tag: { m: 'beast' } }));
-        const DM0 = EO.beastDown - 0.4, DM1 = DM0 + 1.7;
+        // (integration: he comes down once the beast has sunk low, a short step down to the ground over 1.6 s)
+        const DM0 = EO.beastDown + 1.4, DM1 = DM0 + 1.6;
         RS.holdTo(DM0, onBeast);
         // he steps down off the beast as it sinks, to face her (the seat's live place, blended to the ground)
-        RS.holdTo(DM1, (s) => ({ pose: K.mix(P(BEAST), P(EP.witchKing.stand), smooth((s - 0.3) / 1.1)), tag: { m: 'fn', fn: 'wkDown', s } }));
+        RS.holdTo(DM1, (s) => ({ pose: K.mix(P(BEAST), P(EP.witchKing.stand), smooth((s - 0.2) / 1.2)), tag: { m: 'fn', fn: 'wkDown', s } }));
         const stYaw = yawTo(WSPOT[0], WSPOT[1], EW[0], EW[1]);
         const wkStand = (s, I) => { const p = P(EP.witchKing.stand); p.lean += 0.006 * Math.sin(I.t * 1.2); return { pose: p, x: WSPOT[0], z: WSPOT[1], yaw: stYaw }; };
         RS.x = WSPOT[0]; RS.z = WSPOT[1]; RS.yaw = stYaw;
@@ -658,7 +659,7 @@
       const COMP = [
         { a: ara, deck: [0, 4.4, 0], rail: 2.7, leap: SH.landing + 1.0, form: [0, 0] },
         // (integration: the company keeps to the landing way and its left, clear of armies.js's Rangers on its right)
-        { a: gim, deck: [0.7, 3.0, 0.4], rail: 1.5, leap: SH.landing + 2.0, form: [1.5, 0.3] },
+        { a: gim, deck: [0.7, 3.0, 0.4], rail: 1.5, leap: SH.landing + 2.0, form: [1.6, 1.4] },
         { a: leg, deck: [-0.7, 2.3, 0], rail: 0.6, leap: SH.landing + 2.8, form: [3.0, 1.7] },
         { a: ell, deck: [0.8, -0.8, 0.3], rail: -1.7, leap: SH.landing + 3.6, form: [4.5, 1.3] },
         { a: elr, deck: [-0.8, -1.8, -0.2], rail: -2.7, leap: SH.landing + 4.4, form: [6.0, 0.6] },
@@ -798,7 +799,13 @@
         RS.holdTo(EO.beastStrike - 0.5, G2);
         RS.holdTo(EO.beastStrike + 0.9, (s, I) => jolt(s, I, 1));
         const strikeAt = (b) => { RS.holdTo(b - 0.6 * RD.strike, G2); RS.holdTo(b - 0.6 * RD.strike + RD.strike, (s) => ({ pose: RA.strike(s / RD.strike, RP.guard || RP.stand), tag: { sword: 'hand', helm: 1 } })); };
+        // (integration: as the book has it, she steps in to the beast after its lunge and strikes, and it sinks; then she
+        // gives ground to her place as the Witch-king comes down off it)
+        const EIN = add2(EW, fwd(EY), 1.6), ETAG = { sword: 'hand', helm: 1 };
+        pushPath(RS, [EIN], EO.beastDown - 0.1 - 0.6 * RD.strike - RS.T, footSet(f, (s) => ({ run: 1 }), { vmax: 2.6, amax: 1.2 }), { faceYaw: EY, ra: 0.25, rb: 0.3, round: 0, tag: ETAG });
         strikeAt(EO.beastDown - 0.1);
+        RS.holdTo(EO.beastDown + 0.7, G2);
+        pushPath(RS, [EW], 1.2, footSet(f, null, { vmax: 1.6 }), { faceYaw: EY, back: true, ra: 0.35, rb: 0.45, round: 0, tag: ETAG });
         const wkHit = EO.merryStrike - 2.4 + 0.55 * ED.wkStrike;
         RS.holdTo(wkHit - 0.5, G2);
         RS.holdTo(wkHit + 0.9, (s, I) => jolt(s, I, 1.2));
@@ -858,6 +865,14 @@
         // (integration: they wait until armies.js's main body has ridden past them into the Southrons, 317)
         S.holdTo(318 + [0, 2.2, 0.4][idx], horseStand(h));
         pushPath(S, [FSP], 8, horseSet(h.f), { endYaw: 2.3 });
+        // (integration: a slow wheel and back while they hold the field by the king, not standing frozen 330-368)
+        {
+          const W2P = { eom: [-33.5, 114.6], r0: [-19.4, 108.2], r1: [-25.2, 110.8] }[key];
+          S.holdTo(343 + idx * 1.5, horseStand(h));
+          pushPath(S, [W2P], 5, horseSet(h.f), { endYaw: 2.3 + 0.4 * (idx - 1), round: 1 });
+          S.holdTo(354 + idx * 1.2, horseStand(h));
+          pushPath(S, [FSP], 5, horseSet(h.f), { endYaw: 2.3, round: 1 });
+        }
         S.holdTo(EO.ridersGather[0] + idx * 1.2, horseStand(h));
         const gp = GATH[key];
         pushPath(S, GWAY[key].concat([gp]), 7.5 - idx * 0.4, horseSet(h.f), { endYaw: yawTo(gp[0], gp[1], KF[0] - 0.8, KF[1]), round: 3 });
@@ -1051,7 +1066,7 @@
       // the two orcs who face the landing: they wait up the path, take the first strokes on their shields, give ground
       // with each burst of the advance (walking backwards, shields up), and break and run south at the end
       foes.forEach((a, i) => {
-        const f = a.f, S = a.S = new K.Script(0, 0, 0, a.name), frm = COMP[i === 0 ? 0 : 1].form, gap = i === 0 ? 1.55 : 1.35;
+        const f = a.f, S = a.S = new K.Script(0, 0, 0, a.name), frm = COMP[i === 0 ? 0 : 1].form, gap = i === 0 ? 2.2 : 1.9;   // (integration: a little further off, clear of the banner)
         const front = (ct, out) => { const d = Math.max(advD(ct), ADV[0][2]) - frm[1] + gap; lPath.xz(d, out); const y = lPath.yaw(d), l = left(y); out[0] += l[0] * frm[0]; out[1] += l[1] * frm[0]; out[2] = y + PI; return out; };
         const p0 = front(0, [0, 0, 0]);
         S.x = p0[0]; S.z = p0[1]; S.yaw = p0[2];
@@ -1412,12 +1427,12 @@
         y = lerp(fy, ty, k) + 1.3 * Math.sin(PI * clamp((u - 0.2) / 0.6, 0, 1));
         yaw = tg.yaw;
       } else if (tg.fn === 'wkDown') {
-        const b = this.fell.f, k = smooth((tg.s - 0.2) / 1.3), fs = b.scale || 1, hip = CH.enemy.ride.beast.hipAboveOrigin;
+        const b = this.fell.f, k = smooth(tg.s / 1.5), kv = smooth((tg.s - 0.2) / 1.35), fs = b.scale || 1, hip = CH.enemy.ride.beast.hipAboveOrigin;
         b.root.updateMatrixWorld(true);
         v.set(0, (0.06 - hip) / fs, 0); b.seat.localToWorld(v);
         const MTc = window.MT, FB = MTc.fellBeast, FBY = 0.54, R = [-Math.cos(FBY), Math.sin(FBY)];
         const W = [FB[0] + R[0] * 3.6, FB[1] + R[1] * 3.6], gy = ctx.surfaceY(W[0], W[1]);
-        x = lerp(v.x, W[0], k); z = lerp(v.z, W[1], k); y = lerp(v.y, gy, k) + 0.25 * Math.sin(PI * k);
+        x = lerp(v.x, W[0], k); z = lerp(v.z, W[1], k); y = lerp(v.y, gy, kv) + 0.12 * Math.sin(PI * clamp(tg.s / 0.7, 0, 1));
         yaw = lerpA(FBY, yawTo(W[0], W[1], MTc.eowyn[0], MTc.eowyn[1]), smooth((tg.s - 0.1) / 1.0));
       } else return;
       f.root.position.set(x, y, z);

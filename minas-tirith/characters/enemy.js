@@ -558,7 +558,20 @@
         blendM(W, G, kd, W);
         setWorld(prop, W);
       }
+      // (integration) the round shield, lying: it slides off his arm to lie face down on the ground at his left side,
+      // so its boss never stands up from his chest
+      if (tip > 0.01) {
+        const ks = smooth((tip - 0.4) / 0.5);
+        f.root.matrixWorld.decompose(rp, rq, rs);
+        rootM.compose(rp, rq, _s.set(1, 1, 1));
+        shN.updateMatrixWorld(true);
+        W.copy(shN.matrixWorld);
+        G.copy(rootM).multiply(SH_LIE);
+        blendM(W, G, ks, W);
+        setWorld(shN, W);
+      }
     };
+    const SH_LIE = new THREE.Matrix4().makeBasis(V(0, 0, -1), V(1, 0, 0), V(0, -1, 0)).setPosition(0.62, 0.85, -0.02);
     const Pf = window.FigureKit.P;
     f.base = Object.assign({}, withStandard ? HP.marchStd : HP.march);
     f.gait = (ph2, amt, base) => {

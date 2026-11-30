@@ -907,7 +907,8 @@
       // `whiteTreeLeafs` (the films', the family's choice; it stays in leaf until the reset).
       ships: { seen: 420, up: [420, 455], enemyCheers: [424, 432], ridersFalter: [426, 442], bannerUnfurled: 446, cheers: [447.5, 451], landing: 455, ashore: [455, 470], toField: [462, 506], gap: 20 },
       shipsSeen: 420, bannerUnfurled: 446, landing: 455,
-      whiteTreeLeafs: [452, 464],
+      // (integration: 447-459, as the banner breaks; the automatic camera cuts up to it for 449-454)
+      whiteTreeLeafs: [447, 459],
       // Gandalf rides out of the gate on Shadowfax to the field (`gandalfRidesOut`, decided)
       gandalfRidesOut: [462, 484],
       // Éomer rides to the hillock along MT.paths.eomer (`eomerToHill`); Aragorn and Éomer meet at MT.meet (`aragornEomerMeet`)
@@ -2074,8 +2075,8 @@
   const TOUR_VIEWS = [
     [v(21, 48, 137), v(0, 18, -34)],          //   0- 50 the city in the Darkness from the Pelennor, the fire trenches
     [v(50, 22, 118), v(12, 8, 22)],           //  50-100 behind the engines: stones and fire-pots arc into the first circle
-    [v(40, 15, 92), v(0, 4, 58)],             // 100-150 Grond comes up the causeway
-    [v(27, 12, 40), v(0, 5, 3)],              // 150-200 the three strokes; the gate breaks
+    [v(30, 26, 175), v(0, 4, 95)],            // 100-150 Grond comes up the causeway (from behind the camp, looking up the road)
+    [v(-11, 14, 32), v(0, 4, 0)],             // 150-200 the three strokes; the gate breaks (from the south-east: the doors show)
     [v(10, 7, 24), v(0, 3, -5)],              // 200-250 the Witch-king and Gandalf in the gateway; the cock, the horns
     [v(150, 28, 55), v(60, 4, 80)],           // 250-300 the dawn and the charge, from the north
     [v(-2, 22, 146), v(-36, 4, 98)],          // 300-350 Théoden and the black serpent; the fell beast
@@ -2097,8 +2098,9 @@
     [48, 8, 5, 40, 140, 0.3, 0.2], [80, 4, 5, 36, 135, 0.2, 0.21], [104, 0, 5, 40, 130, 0.25, 0.21],   // behind the engines: the
                                                                                          // throws arc onto the wall; the towers creep up
     [116, 0, 4, 158, 64, 0.55, 0.34], [138, 0, 4, 118, 60, 0.62, 0.26], [160, 0, 5, 52, 58, 0.66, 0.22],   // down the road with Grond
-    [172, 0, 5, 6, 56, 0.6, 0.2], [190, 0, 5, 5, 54, 0.62, 0.2],                       // the three strokes; the gate breaks
-    [199, 2, 3, 10, 36, 0.95, 0.32],                                                     // the Witch-king rides to the gateway
+    [172, 0, 4, 0, 32, -0.3, 0.22], [190, 0, 4, -0.5, 26, -0.3, 0.21],                  // the three strokes and the burst, from the
+                                                                                         // south-east, past the south tower: the doors and the wolf's head
+    [199, 1, 3, 6, 30, -0.45, 0.3],                                                     // the Witch-king rides to the gateway
     [205, 0.3, 2.6, -4.5, 24.1, -0.126, 0.936], [208, 0.3, 2.6, -4.5, 16.6, -0.126, 0.53],   // up over Grond's head, and down
     [211, 0.3, 2.6, -4.5, 14.4, -0.126, 0.0975], [227, 0.3, 2.6, -4.5, 14.4, -0.126, 0.0975], // into the gap before the gate:
                                                                                          // the Witch-king in the gateway, Gandalf beyond, facing us
@@ -2108,18 +2110,21 @@
                                                                                          // the light comes from the south-east
     [270, 90, 4, 70, 100, 0.25, 0.24], [286, 50, 4, 85, 100, 0.45, 0.22],                // the charge across the field, singing
     [298, 10, 5, 86, 76, 0.75, 0.22],                                                    // the engines burn
-    [310, -36, 4, 100, 70, 0.7, 0.24], [326, -34, 8, 96, 76, 0.55, 0.24],                // Théoden and the serpent; the fell beast
+    [312, -37, 3, 103, 40, 0.65, 0.26], [326, -34, 8, 96, 76, 0.55, 0.24],                // Théoden and the serpent; the fell beast
     [342, -36, 2.5, 95, 37, 0.05, 0.31], [372, -37, 2.5, 95, 36, 0.02, 0.31],             // Éowyn and Merry (from a respectful distance)
     [382, 0, 4, 12, 64, -0.7, 0.2], [394, -6, 4, 22, 64, -0.75, 0.2],                    // the dwarves march out of the gate
     [404, -60, 8, 128, 70, 0.42, 0.22], [418, -60, 8, 128, 68, 0.38, 0.22],                // the oliphaunts, like towers
-    [428, -150, 3, 105, 104, 1.1, 0.16], [440, -125, 3, 112, 80, 1.0, 0.16], [448, -100, 5, 117, 52, 0.9, 0.15],   // the black ships; the banner breaks
-    [455, 0, 37, -50, 18, 0.12, 0.8], [466, 0, 37, -50, 18, 0.1, 0.8],              // up to the White Tree as it puts out leaves
-    [478, -92, 3, 102, 62, 1.9, 0.3], [494, -84, 3, 97, 60, 1.85, 0.3],               // the landing; Aragorn ashore
-    [501, -74, 3, 92, 60, 3.07, 0.5], [508, -64, 4, 88, 38, 4.283, 0.3], [518, -64, 4, 88, 38, 4.283, 0.3],               // Aragorn and Éomer meet (from the south-west;
-                                                                                         // azimuths from here on are a turn on, so it goes the short way)
-    [528, 0, 6, 100, 150, 6.7832, 0.22],                                                    // the host breaks and flees
-    [548, 10, 14, 20, 200, 6.4832, 0.2], [574, 10, 14, 20, 205, 6.4332, 0.2],                 // sunset, wide over the field
-    [590, ...HOME.slice(0, 3), 200, 6.4032, 0.2], [600, HOME[0], HOME[1], HOME[2], HOME[3], HOME[4] + TAU, HOME[5]],                           // back home under the smoke
+    [428, -150, 3, 105, 104, 1.1, 0.16], [440, -125, 3, 112, 80, 1.0, 0.16],             // the black ships come up the river
+    [446, -110, 6, 112, 48, 0.35, 0.2], [448.5, -106, 6, 112, 46, 0.32, 0.2],           // from the river side: the banner breaks
+    [448.51, 0, 37, -50, 18, 0.14, 0.8], [454.4, 0, 37, -50, 18, 0.06, 0.8],            // a cut up to the White Tree as it leafs
+    [454.41, -100, 1.5, 108, 32, 0.28, 0.22], [466, -97, 1.5, 105, 34, 0.32, 0.24],     // and back: the King leaps ashore with
+    [480, -88, 2, 99, 46, 0.4, 0.26], [494, -80, 3, 95, 56, 0.55, 0.3],                  // the banner, the company and the Rangers
+                                                                                         // after him, up from the river
+    [501, -74, 3, 92, 60, -0.9, 0.45], [508, -64, 4, 88, 38, -2.0, 0.3], [518, -64, 4, 88, 38, -2.0, 0.3],   // Aragorn and Éomer meet
+                                                                                         // (from the south-west)
+    [528, 0, 6, 100, 150, 0.5, 0.22],                                                    // the host breaks and flees
+    [548, 10, 14, 20, 200, 0.2, 0.2], [574, 10, 14, 20, 205, 0.15, 0.2],                 // sunset, wide over the field
+    [590, ...HOME.slice(0, 3), 200, 0.12, 0.2], [600, ...HOME],                           // back home under the smoke
   ];
   const afOut = { x: 0, y: 0, z: 0, d: 0, az: 0, el: 0 };
   function autoFocus(t) {
@@ -2351,9 +2356,11 @@
   // moves: nobody is controlled and nothing in the scene changes. ?side=gondor|mordor starts there (?sidei=n: the n-th
   // place offered at ?t0=), held, for checking.
   const ww = (deg, yaw, pitch) => { const p = polar(CIRC[0].R - 2.2, deg); return [p[0], p[1], yaw, CIRC[0].walk, pitch]; };
+  // (integration) the same, at the walk's inner edge, so the merlons stand a couple of metres off and the field shows over them
+  const wwi = (deg, yaw, pitch) => { const p = polar(CIRC[0].R - 3.6, deg); return [p[0], p[1], yaw, CIRC[0].walk, pitch]; };
   const SIDE_VIEWS = {
     gondor: [
-      { name: 'on the black wall beside the Great Gate', at: [[0, 600]], spots: [ww(11, 4, -0.1), ww(-11, -4, -0.1), ww(14, 8, -0.1), ww(-14, -8, -0.1)] },
+      { name: 'on the black wall beside the Great Gate', at: [[0, 600]], spots: [wwi(-12, -34, -0.1), wwi(33, 40, -0.1), wwi(-33, -40, -0.1), wwi(9, 30, -0.1)] },   // (integration: between the wall's soldiers)   // (integration: looking out and down over the parapet, not into a merlon)
       { name: 'in the gateway behind Gandalf', at: [[193, 238]], spots: [[-2.0, -9.4, 12, null, 0.04], [2.0, -9.4, -12, null, 0.04]] },
       { name: 'on the north wall as the Riders come', at: [[228, 330]], spots: [ww(38, 62, -0.06), ww(44, 66, -0.06), ww(32, 58, -0.06)] },
       { name: 'at the gate as the dwarves march out', at: [[376, 420]], spots: [[7.5, 12, -150, null, 0.02], [-7.5, 12, 150, null, 0.02]] },
@@ -2646,7 +2653,7 @@
     const chapters = Array.isArray(window.STORY) ? window.STORY : [];
     const list = storyEl.querySelector('ol');
     const jumpTo = (ch) => {
-      clock.elapsed = Math.floor(clock.elapsed / CYCLE) * CYCLE + ch.from;
+      clock.elapsed = Math.floor(clock.elapsed / CYCLE) * CYCLE + (ch.start !== undefined ? ch.start : ch.from);
       events.active = null; events.until = 0;
     };
     for (const ch of chapters) {
@@ -2680,13 +2687,14 @@
     // one number says which chapters are past, now or to come and which two are open; nothing changes until it does
     let key = 0, lead = null, second = null;
     for (const it of storyItems) {
-      const c = it.ch, now = p >= c.from && p < c.to;
-      it.state = now ? 'now' : p >= c.to ? 'past' : 'future';
-      key = key * 3 + (now ? 2 : p >= c.to ? 1 : 0);
+      // (integration) a chapter may wrap round the seam (from > to: the Darkness returns under the smoke)
+      const c = it.ch, wrap = c.from > c.to, now = wrap ? p >= c.from || p < c.to : p >= c.from && p < c.to, past = !now && p >= c.to;
+      it.state = now ? 'now' : past ? 'past' : 'future';
+      key = key * 3 + (now ? 2 : past ? 1 : 0);
       // the two open chapters: of those happening now, the two that started last (the list keeps its order), except
       // that a chapter at its big moment (its optional `peak: [from, to]`) is always open
       if (now) {
-        it.sc = c.from + (c.peak && p >= c.peak[0] && p < c.peak[1] ? 1000 : 0);
+        it.sc = (c.from > c.to && p < c.to ? c.from - CYCLE : c.from) + (c.peak && p >= c.peak[0] && p < c.peak[1] ? 1000 : 0);
         if (!lead || it.sc >= lead.sc) { second = lead; lead = it; } else if (!second || it.sc >= second.sc) second = it;
       }
     }
